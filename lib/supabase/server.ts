@@ -1,0 +1,17 @@
+import { cookies } from 'next/headers';
+import { createServerClient } from '@supabase/ssr';
+
+export function createClient() {
+  const cookieStore = cookies();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  if (!url || !key) throw new Error('Supabase environment variables are missing. Add them to .env.local.');
+  return createServerClient(url, key, {
+    cookies: {
+      getAll() { return cookieStore.getAll(); },
+      setAll(cookiesToSet) {
+        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); } catch { /* Server Components cannot write cookies; middleware refreshes them. */ }
+      },
+    },
+  });
+}
